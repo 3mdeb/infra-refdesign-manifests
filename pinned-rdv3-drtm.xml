@@ -1,28 +1,59 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  RD-V3 with the DRTM proof of concept (EL3 firmware TPM + Arm DRTM, DEN0113).
+  RD-V3 with the DRTM proof of concept (TPM secure partition + Arm DRTM,
+  DEN0113)
+  and FIRME attestation (DEN0149) with DRTM evidence.
 
-  The RD-V3 software stack of pinned-rdv3.xml, with upstream TF-A in place
-  of the RD-INFRA fork, plus:
-    drtm-poc       patch series for tf-a, edk2-platforms and build-scripts,
-                   Debian DRTM kernel build and guest scripts
-    ms-tpm-20-ref  TPM 2.0 reference implementation used by the EL3 fTPM
+  The RD-V3 software stack of pinned-rdv3.xml, with upstream TF-A, TF-RMM
+  and tf-a-tests (git.trustedfirmware.org, with the FIRME reference code) in
+  place of the RD-INFRA forks, plus:
+    drtm-poc       patch series for tf-a, edk2, edk2-platforms, tf-a-tests,
+                   build-scripts, container-scripts, tf-m, trusted-services
+                   and hafnium, Ubuntu and Debian DRTM
+                   kernel builds, guest scripts and the attestation verifier
+    trusted-services
+                   Trusted Services, the fTPM secure partition (S-EL0, under
+                   Hafnium); it fetches ms-tpm-20-ref and Mbed TLS itself
+    veraison-schemes
+                   Veraison schemes of the FIRME attestation (firme,
+                   firme-rdv3) for the OSFV firme-attestation tests
+    open-source-firmware-validation
+                   OSFV with the firme-attestation tests and the
+                   arm-rdv3-fvp-drtm platform config
+
+  drtm-poc and veraison-schemes come from github.com/3mdeb, OSFV from
+  github.com/Dasharo, over HTTPS (no account needed). OSFV is pinned to its
+  release tag 26.12, the firme-attestation branch with the RD-V3 configs.
 
   After repo sync, apply the patches:
     drtm-poc/scripts/apply-patches.sh
   and build with:
-    PLAT_ENABLE_EL3_FTPM=1 PLAT_ENABLE_DRTM=1 ./build-scripts/build-test-uefi.sh -p rdv3 all
+    PLAT_ENABLE_TPM_SP=1 PLAT_ENABLE_DRTM=1 ./build-scripts/build-test-uefi.sh -p rdv3 all
 -->
 <manifest>
   <include name="pinned-rdv3.xml"/>
 
-  <!-- Upstream TF-A master on 2026-10-22, with its submodules (libtl,
-       libeventlog, libtpm, mbed-tls with its framework, mv-ddr) -->
+  <!-- Upstream TF-A integration on 2026-12-01, with its submodules (libtl,
+       libeventlog, libtpm, mbed-tls with its framework, mv-ddr, dtc,
+       mcuboot, qcbor, zlib) -->
   <remove-project name="platsw/trusted-firmware-a"/>
-  <project remote="github" name="ARM-software/arm-trusted-firmware" path="tf-a" revision="eb60949df191608e1a5a707fc175fa74c39c245c" upstream="master" sync-s="true"/>
+  <project remote="tforg" name="TF-A/trusted-firmware-a.git" path="tf-a" revision="808ea37123928aa73b0e240559297e84e59463bd" upstream="integration" sync-s="true"/>
+
+  <!-- Upstream TF-RMM main, with its submodules -->
+  <remove-project name="platsw/tf-rmm"/>
+  <project remote="tforg" name="TF-RMM/tf-rmm.git" path="rmm" revision="2daea41fca407d18a9e56e8e64482c1912972504" upstream="main" sync-s="true"/>
+
+  <!-- Upstream tf-a-tests master, with its submodules -->
+  <remove-project name="valsw/tf-a-tests"/>
+  <project remote="tforg" name="TF-A/tf-a-tests.git" path="validation/comp-test/tf-a-tests" revision="272b8ce49111b6e7ac730faff726d2d057db4617" upstream="master" sync-s="true"/>
 
   <remote fetch="https://github.com/3mdeb/" name="3mdeb"/>
+  <remote fetch="https://github.com/Dasharo/" name="dasharo"/>
 
-  <project remote="3mdeb" name="arm-rdv3-drtm-poc" path="drtm-poc" revision="db08bcba6dabba7f8aba7766cbc8ab03f4d74e50"/>
-  <project remote="github" name="microsoft/ms-tpm-20-ref" path="ms-tpm-20-ref" revision="ee21db0a941decd3cac67925ea3310873af60ab3" upstream="main" sync-s="true"/>
+  <project remote="3mdeb" name="arm-rdv3-drtm-poc" path="drtm-poc" revision="2974244fbc33d519d595bd416a20c9d09942fc6f" upstream="main"/>
+  <project remote="3mdeb" name="veraison-schemes" path="veraison-schemes" revision="8ca748d0165f3794946265f66871c395b5ee63f0" upstream="main"/>
+  <project remote="dasharo" name="open-source-firmware-validation" path="open-source-firmware-validation" revision="refs/tags/26.12" upstream="firme-attestation" sync-s="true"/>
+
+  <!-- Upstream Trusted Services integration on 2026-12-14 -->
+  <project remote="tforg" name="TS/trusted-services.git" path="trusted-services" revision="c9865ee36a2f0e4a48f01cee731a36b2bf8c2216" upstream="integration"/>
 </manifest>
